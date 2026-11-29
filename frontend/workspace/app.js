@@ -103,7 +103,7 @@ function reports(){
  const form=$('#report-filters'), search=form.elements.marketSearch, market=form.elements.market, category=form.elements.category;
  const rows=[...document.querySelectorAll('.market-report-row')];
  const narrow=window.matchMedia('(max-width: 700px)');
- if(narrow.matches&&!route.market)market.value=rows[0]?.dataset.market||'';
+
  function filterRows(){
   const q=search.value.trim().toLowerCase(), selected=market.value;
   let marketsShown=0,reportsShown=0;
@@ -125,7 +125,7 @@ function reports(){
   if(!narrow.matches&&!chosen&&query){const next=$('#report-filters').elements.marketSearch;next.value=query;next.dispatchEvent(new Event('input'));}
  };
  const onBreakpoint=()=>{
-  if(narrow.matches&&!route.market)market.value=rows.find(r=>r.dataset.market.toLowerCase()===search.value.trim().toLowerCase())?.dataset.market||rows[0]?.dataset.market||'';
+  if(narrow.matches&&!route.market)market.value=rows.find(r=>r.dataset.market.toLowerCase()===search.value.trim().toLowerCase())?.dataset.market||'';
   filterRows();
  };
  narrow.addEventListener('change',onBreakpoint);
