@@ -4,7 +4,7 @@ const cities=['New York','Chicago','Los Angeles','Philadelphia','Miami','Boston'
 const cats={fruits:'Fruit',vegetables:'Vegetables',onions_potatoes:'Onions & potatoes',nuts:'Nuts'};
 const paths={home:'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',explore:'M4 20V10m8 10V4m8 16v-7',reports:'M6 3h9l4 4v14H6ZM14 3v5h5M9 12h7M9 16h7',email:'M3 5h18v14H3ZM3 5l9 7 9-7',saved:'M6 3h12v18l-6-4-6 4Z'};
 const icon=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[n]||paths.explore}"/></svg>`;
-const snapshot=window.AGX_SNAPSHOT||{rows:[],histories:{}};const archived=new Map(),archiveMisses=new Set();let all=M.latest(snapshot.rows),route={},page=0,sort='name',direction=1,filter={},historyDays=90,renderId=0;
+const snapshot=window.AGX_SNAPSHOT||{rows:[],histories:{}};const archived=new Map(),archiveMisses=new Set();let all=M.latest(snapshot.rows),route={},page=0,sort='name',direction=1,filter={},historyDays=90,renderId=0,reportLayoutCleanup;
 const historyCache=new Map(),updates=new Map(),failures=new Set(),historyPromises=new Map();
 const url=(view,params={})=>'/?'+new URLSearchParams({view,...Object.fromEntries(Object.entries(params).filter(([,v])=>v!==''&&v!=null))});
 const money=v=>M.number(v)===null?'—':'$'+Number(v).toFixed(2);
@@ -19,7 +19,7 @@ const crumbs=items=>`<nav class="breadcrumbs" aria-label="Breadcrumb">${items.ma
 function toast(text){$('#toast').textContent=text;$('#toast').classList.add('visible');setTimeout(()=>$('#toast').classList.remove('visible'),3500);}
 function nav(){const v=['product','quote','market'].includes(route.view)?'explore':route.view==='report'?'reports':route.view==='manage'?'email':route.view;$('#navigation').innerHTML=Object.entries({home:'Overview',explore:'Explore prices',reports:'Report library',email:'Daily email reports',saved:'Saved products'}).map(([k,t])=>`<a href="${url(k)}" class="${v===k?'active':''}" ${v===k?'aria-current="page"':''}>${icon(k)}<span>${t}</span></a>`).join('');$('#account-button').textContent=A?.user()?'Account':'Sign in';}
 function go(view,params={},replace=false){history[replace?'replaceState':'pushState'](null,'',url(view,params));page=0;filter={};render();window.scrollTo(0,0);}
-function render(){renderId++;route=AgraXRoutes.resolve(location.pathname,location.search,location.hash);if(route.view==='product')filter=Object.fromEntries(['market','variety','origin','package','size'].filter(k=>route['f_'+k]!=null).map(k=>[k,route['f_'+k]==='__all__'?'':route['f_'+k]]));document.body.classList.remove('menu-open');$('#mobile-menu').setAttribute('aria-expanded','false');nav();document.title=({home:'Know your market',explore:'Explore prices',product:route.c,quote:route.c||'Quote details',reports:'Report library',report:'Market report',email:'Daily email reports',saved:'Saved products',about:'About AgraX',privacy:'Privacy policy',manage:'Report preferences'}[route.view]||'AgraX')+' · AgraX';({home,explore,product,quote,reports,report,email,saved,about,privacy,manage}[route.view]||notFound)();priceTicker();A?.ready.then(()=>window.agraxAccountUI?.mount());}
+function render(){reportLayoutCleanup?.();reportLayoutCleanup=undefined;renderId++;route=AgraXRoutes.resolve(location.pathname,location.search,location.hash);if(route.view==='product')filter=Object.fromEntries(['market','variety','origin','package','size'].filter(k=>route['f_'+k]!=null).map(k=>[k,route['f_'+k]==='__all__'?'':route['f_'+k]]));document.body.classList.remove('menu-open');$('#mobile-menu').setAttribute('aria-expanded','false');nav();document.title=({home:'Know your market',explore:'Explore prices',product:route.c,quote:route.c||'Quote details',reports:'Report library',report:'Market report',email:'Daily email reports',saved:'Saved products',about:'About AgraX',privacy:'Privacy policy',manage:'Report preferences'}[route.view]||'AgraX')+' · AgraX';({home,explore,product,quote,reports,report,email,saved,about,privacy,manage}[route.view]||notFound)();priceTicker();A?.ready.then(()=>window.agraxAccountUI?.mount());}
 let tickerRows=null;
 function priceTicker(){
  document.querySelector('#price-ticker')?.remove();
@@ -76,8 +76,62 @@ function quote(){const q=all.find(r=>r.row_hash===route.id)||archived.get(route.
 function comparison(q){const matches=M.matches(all,q).filter(r=>M.midpoint(r)!==null);if(!matches.length)return empty('No equivalent quote in another market','The available reports do not contain an exact match on this date. We keep different packs, sizes, and grades separate.',btn('Browse other specifications',url('product',{c:q.commodity}),'light'));const rs=[q,...matches],max=Math.max(1,...rs.map(r=>Number(r.price_high)||0));return `<div class="table-box"><table class="data-table"><thead><tr><th>Market</th><th>Reported range</th><th class="hide-mobile">Low–high · shared scale from $0</th><th></th></tr></thead><tbody>${rs.map(r=>`<tr><td>${E(r.market)}${r===q?'<small>Selected market</small>':''}</td><td class="numeric">${E(range(r))}</td><td class="hide-mobile"><span class="range-bar"><i style="left:${Number(r.price_low)/max*95}%;width:${Math.max(.7,(Number(r.price_high)-Number(r.price_low))/max*95)}%"></i></span></td><td>${r===q?'':`<a href="${E(url('quote',{id:r.row_hash,c:r.commodity,market:r.market}))}" aria-label="Open ${E(r.market)} quote">↗</a>`}</td></tr>`).join('')}</tbody></table></div>`;}
 async function getHistory(q){if(historyCache.has(q.row_hash))return historyCache.get(q.row_hash);if(!historyPromises.has(q.row_hash))historyPromises.set(q.row_hash,(async()=>{let payload=snapshot.histories?.[q.row_hash];if(!payload){const r=await fetch(AGRAX_API_BASE+'/history?'+new URLSearchParams({quote_id:q.row_hash,days:366}),{signal:AbortSignal.timeout(14000)});if(!r.ok)throw Error();payload=await r.json();}const series=M.series(payload,q);historyCache.set(q.row_hash,series);return series;})().finally(()=>historyPromises.delete(q.row_hash)));return historyPromises.get(q.row_hash);}
 async function drawHistory(q,id){try{const observations=await getHistory(q);if(id!==renderId||route.id!==q.row_hash)return;const end=Date.parse(q.report_date),start=end-historyDays*864e5,ps=observations.filter(p=>Date.parse(p.report_date)>=start);if(!ps.length){$('#history-chart').innerHTML=empty('No observations in this period','Choose a longer period. Only matching specifications are included.');return;}const chartWidth=matchMedia('(max-width:600px)').matches?360:660,plotWidth=chartWidth-95;const min=Math.max(0,Math.min(...ps.map(p=>Number(p.price_low)))-2),max=Math.max(...ps.map(p=>Number(p.price_high)))+2,first=Date.parse(ps[0].report_date),x=p=>52+(end===first?plotWidth/2:(Date.parse(p.report_date)-first)/(end-first)*plotWidth),y=v=>214-(v-min)/(max-min)*175;$('#history-chart').innerHTML=`<svg class="chart" viewBox="0 0 ${chartWidth} 260" role="img" aria-label="Reported low and high prices by date">${[0,1,2,3,4].map(i=>`<line x1="52" x2="${chartWidth-43}" y1="${39+i*43.75}" y2="${39+i*43.75}" stroke="#e5eae5"/><text x="0" y="${43+i*43.75}">${money(max-(max-min)*i/4)}</text>`).join('')}${ps.map(p=>`<g><title>${E(p.report_date)}: ${range(p)}</title><line x1="${x(p)}" x2="${x(p)}" y1="${y(p.price_low)}" y2="${y(p.price_high)}" stroke="#176340" stroke-width="5" stroke-linecap="round"/><circle cx="${x(p)}" cy="${y(p.price_low)}" r="3" fill="#176340"/><circle cx="${x(p)}" cy="${y(p.price_high)}" r="3" fill="#176340"/></g>`).join('')}<text x="52" y="245">${E(date(ps[0].report_date))}</text><text x="${chartWidth-43}" y="245" text-anchor="end">${E(date(q.report_date))}</text></svg><p class="chart-note">${ps.length} observations · USD / package · Through ${E(date(q.report_date))}</p><details class="history-data"><summary>Prices & chart notes</summary><p class="chart-note">Each mark shows the reported low–high range for this exact specification. Unreported dates are not filled in.</p><div class="table-box"><table class="data-table"><thead><tr><th>Report date</th><th>Low</th><th>High</th></tr></thead><tbody>${ps.slice().reverse().map(p=>`<tr><td>${E(date(p.report_date))}</td><td>${money(p.price_low)}</td><td>${money(p.price_high)}</td></tr>`).join('')}</tbody></table></div></details>`;}catch{if(id!==renderId)return;$('#history-chart').innerHTML=empty('History is temporarily unavailable','Your selected quote is still available. Try loading its history again.','<button class="btn light" id="retry-history">Retry history</button>');$('#retry-history').onclick=()=>drawHistory(q,id);}}
-function reportGroups(){const map=new Map();all.forEach(r=>{const k=r.market+'|'+r.commodity_type;if(!map.has(k)||map.get(k).report_date<r.report_date)map.set(k,r);});return [...map.values()].filter(r=>(!route.market||route.market===r.market)&&(!route.category||route.category===r.commodity_type)).sort((a,b)=>cities.indexOf(a.market)-cities.indexOf(b.market)||a.commodity_type.localeCompare(b.commodity_type));}
-function reports(){const list=reportGroups();$('#content').innerHTML=head('REPORT LIBRARY','The source. All in one place.','Open a dated market report, print it, or save it as a PDF.',btn('Get these by email ↗',url('email'),'dark'))+`<form class="toolbar" id="report-filters"><label>Terminal market<select name="market"><option value="">All markets</option>${cities.map(c=>`<option ${route.market===c?'selected':''}>${c}</option>`).join('')}</select></label><label>Report category<select name="category"><option value="">All categories</option>${Object.entries(cats).map(([k,v])=>`<option value="${k}" ${route.category===k?'selected':''}>${v}</option>`).join('')}</select></label><span class="count">${list.length} reports available</span></form><div class="report-grid">${list.map(r=>`<article class="report-card"><div class="report-symbol">▤</div><span class="small-label">${E(cats[r.commodity_type]||r.commodity_type)}</span><h3>${E(r.market)}</h3><small>${E(date(r.report_date))} · ${E(r.source_report||'USDA AMS')}</small><a href="${E(url('report',{market:r.market,category:r.commodity_type,date:r.report_date}))}">Open report <span>↗</span></a></article>`).join('')}</div>${!list.length?empty('No reports match','Choose another market or category.'):''}<p class="notice">Publication dates differ by category. These are the latest reports in the available dataset.</p>`;$('#report-filters').onchange=()=>go('reports',Object.fromEntries(new FormData($('#report-filters'))));}
+function reportGroups({market=route.market,category=route.category}={}){const map=new Map();all.forEach(r=>{const k=r.market+'|'+r.commodity_type;if(!map.has(k)||map.get(k).report_date<r.report_date)map.set(k,r);});return [...map.values()].filter(r=>(!market||market===r.market)&&(!category||category===r.commodity_type)).sort((a,b)=>cities.indexOf(a.market)-cities.indexOf(b.market)||a.commodity_type.localeCompare(b.commodity_type));}
+function reports(){
+ const list=reportGroups({market:''}), markets=new Map(), order=Object.keys(cats);
+ for(const r of list){
+  if(!markets.has(r.market))markets.set(r.market,[]);
+  markets.get(r.market).push(r);
+ }
+ const options=cities.map(c=>`<option value="${E(c)}" ${route.market===c?'selected':''}>${E(c)}</option>`).join('');
+ const reportLink=r=>{
+  const href=url('report',{market:r.market,category:r.commodity_type,date:r.report_date});
+  const category=cats[r.commodity_type]||r.commodity_type;
+  return `<li><a class="market-report-link" href="${E(href)}" aria-label="${E(category+' report for '+r.market+', '+date(r.report_date))}"><strong>${E(category)}</strong><time datetime="${E(r.report_date)}">${E(date(r.report_date))}</time></a></li>`;
+ };
+ $('#content').innerHTML=`<section class="market-report-library" aria-labelledby="market-reports-title">
+ <div class="page-head"><div><span class="eyebrow">USDA MARKET REPORTS</span><h1 id="market-reports-title">Report library</h1><p>Find dated USDA reports by terminal market. Open a report to print it or save it as a PDF.</p></div>${btn('Get report emails',url('email'),'dark')}</div>
+ <form class="toolbar market-report-filters" id="report-filters">
+ <label class="market-report-search">Find a market<input name="marketSearch" type="search" placeholder="Search markets" value="${E(route.market||'')}"></label>
+ <label class="market-report-select">Terminal market<select name="market"><option value="">All markets</option>${options}</select></label>
+ <label>Report category<select name="category"><option value="">All categories</option>${Object.entries(cats).map(([k,v])=>`<option value="${E(k)}" ${route.category===k?'selected':''}>${E(v)}</option>`).join('')}</select></label>
+ <span class="count" id="market-report-count" role="status"></span>
+ </form>
+ <div class="market-report-list">${[...markets].map(([market,reports],i)=>`<section class="market-report-row" data-market="${E(market)}" data-count="${reports.length}" aria-labelledby="report-market-${i}"><h2 id="report-market-${i}">${E(market)}</h2><ul>${reports.sort((a,b)=>{const rank=k=>order.includes(k)?order.indexOf(k):order.length;return rank(a.commodity_type)-rank(b.commodity_type);}).map(reportLink).join('')}</ul></section>`).join('')}</div>
+ <div id="market-report-empty" hidden>${empty('No reports match','Choose another market or category.')}</div>
+ <p class="notice">Publication dates differ by category. These are the latest reports in the available dataset.</p></section>`;
+ const form=$('#report-filters'), search=form.elements.marketSearch, market=form.elements.market, category=form.elements.category;
+ const rows=[...document.querySelectorAll('.market-report-row')];
+ const narrow=window.matchMedia('(max-width: 700px)');
+ if(narrow.matches&&!route.market)market.value=rows[0]?.dataset.market||'';
+ function filterRows(){
+  const q=search.value.trim().toLowerCase(), selected=market.value;
+  let marketsShown=0,reportsShown=0;
+  for(const row of rows){
+   const name=row.dataset.market;
+   row.hidden=narrow.matches?(!!selected&&selected!==name):!name.toLowerCase().includes(q);
+   if(!row.hidden){marketsShown++;reportsShown+=Number(row.dataset.count);}
+  }
+  $('#market-report-count').textContent=`${marketsShown} ${marketsShown===1?'market':'markets'} · ${reportsShown} ${reportsShown===1?'report':'reports'}`;
+  $('#market-report-empty').hidden=marketsShown!==0;
+ }
+ form.onsubmit=e=>{e.preventDefault();filterRows();};
+ search.oninput=filterRows;
+ market.onchange=()=>go('reports',{market:market.value,category:category.value});
+ category.onchange=()=>{
+  const chosen=narrow.matches?market.value:cities.find(c=>c.toLowerCase()===search.value.trim().toLowerCase());
+  const query=search.value;
+  go('reports',{market:chosen,category:category.value});
+  if(!narrow.matches&&!chosen&&query){const next=$('#report-filters').elements.marketSearch;next.value=query;next.dispatchEvent(new Event('input'));}
+ };
+ const onBreakpoint=()=>{
+  if(narrow.matches&&!route.market)market.value=rows.find(r=>r.dataset.market.toLowerCase()===search.value.trim().toLowerCase())?.dataset.market||rows[0]?.dataset.market||'';
+  filterRows();
+ };
+ narrow.addEventListener('change',onBreakpoint);
+ reportLayoutCleanup=()=>narrow.removeEventListener('change',onBreakpoint);
+ filterRows();
+}
 function openReportPrint(){
  const sections=[...document.querySelectorAll('.report-commodity')];
  if(!sections.length)return;

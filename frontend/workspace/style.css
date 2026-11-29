@@ -93,3 +93,32 @@ img[src='/assets/agrax-logo-ink.png']{filter:brightness(0)}
 .price-ticker{display:flex;align-items:stretch;min-width:0;background:#fff;border-bottom:1px solid var(--line);height:70px;overflow:hidden}.ticker-label{flex:0 0 164px;padding:17px 20px;background:var(--ink);color:#fff;z-index:1}.ticker-label>span{font-size:9px;letter-spacing:1.3px;font-weight:650}.ticker-label small{color:#b9c9bf;font-size:9px;margin-top:4px}.ticker-window{overflow:hidden;min-width:0;flex:1}.ticker-track{display:flex;width:max-content;animation:quote-ticker 100s linear infinite}.ticker-group{display:flex;flex-shrink:0}.ticker-quote{display:block;padding:13px 24px;border-right:1px solid var(--line);white-space:nowrap;max-width:520px;height:70px}.ticker-quote>span{display:flex;gap:14px;align-items:baseline}.ticker-quote b{font-size:12px;font-weight:600}.ticker-quote strong{font-size:12px;color:var(--green);font-variant-numeric:tabular-nums}.ticker-quote i{font-style:normal;font-size:10px;color:var(--muted)}.ticker-quote small{font-size:10px;margin-top:5px;overflow:hidden;text-overflow:ellipsis}.ticker-quote:hover{background:var(--wash)}.ticker-pause{width:38px;flex-shrink:0;border-left:1px solid var(--line);background:#fff;font-size:13px}.price-ticker:hover .ticker-track,.price-ticker:focus-within .ticker-track,.price-ticker.paused .ticker-track{animation-play-state:paused}@keyframes quote-ticker{to{transform:translateX(-50%)}}@media(max-width:600px){.ticker-label{flex-basis:105px;padding:18px 10px}.ticker-label>span{font-size:8px;letter-spacing:.5px}.ticker-label small{font-size:8px}.ticker-quote{padding-inline:16px}.ticker-quote>span{gap:9px}.ticker-pause{width:30px}}@media(prefers-reduced-motion:reduce){.ticker-track{animation:none}.ticker-window{overflow-x:auto}.ticker-group[aria-hidden]{display:none}.ticker-pause{display:none}}@media print{.price-ticker{display:none!important}}
 /* Thin text-only ticker. */
 .price-ticker{height:30px;background:#f6f7f4}.ticker-quote{display:flex;align-items:center;gap:9px;height:30px;max-width:none;padding:0 12px;border:0}.ticker-quote b,.ticker-quote strong{font-size:11px}.ticker-quote>span,.ticker-quote small{font-size:10px;color:var(--muted);margin:0}.ticker-quote .ticker-dot{padding-left:15px;font-size:15px;color:#9aa69f}.ticker-quote:hover{background:transparent}.ticker-pause{width:26px;font-size:10px;background:transparent;border:0}.ticker-track{animation-duration:130s}@media(max-width:600px){.price-ticker,.ticker-quote{height:28px}.ticker-quote{padding-inline:8px;gap:7px}.ticker-pause{width:24px}}
+
+/* Report Library: market-first list, with a market selector at phone widths. */
+.market-report-library .page-head{margin-bottom:24px}
+.market-report-filters{align-items:end}
+.market-report-filters label{font-size:13px}
+.market-report-filters input,.market-report-filters select{min-height:44px;font-size:14px}
+.market-report-filters .market-report-search{width:min(100%,340px)}
+.market-report-filters .market-report-search input{width:100%}
+.market-report-filters .market-report-select{display:none}
+.market-report-filters .count{align-self:center;font-size:13px}
+.market-report-list{display:grid;gap:10px}
+.market-report-row{display:grid;grid-template-columns:minmax(112px,1fr) minmax(0,4fr);align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px 8px 16px}
+.market-report-row h2{font-size:17px;font-weight:650;letter-spacing:-.25px}
+.market-report-row ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;list-style:none;margin:0;padding:0}
+.market-report-link{display:flex;min-height:48px;flex-direction:column;justify-content:center;gap:4px;color:var(--green);padding:6px 8px;border-radius:5px;font-size:14px;line-height:1.25}
+.market-report-link:hover{background:var(--wash)}
+.market-report-link time{color:var(--muted);font-size:12px}
+@media(max-width:700px){
+ .market-report-filters .market-report-search{display:none}
+ .market-report-filters .market-report-select{display:grid}
+ .market-report-filters label{flex:1;min-width:128px}
+ .market-report-filters select{width:100%;min-width:0}
+ .market-report-filters .count{width:100%;margin:0}
+ .market-report-library .page-head .btn{order:2}
+ .market-report-row{display:block;padding:12px}
+ .market-report-row h2{margin:2px 5px 10px}
+ .market-report-row ul{grid-template-columns:1fr;gap:6px}
+ .market-report-link{min-height:56px;border:1px solid var(--line);padding:8px 12px;font-size:15px}
+}
