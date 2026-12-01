@@ -126,14 +126,14 @@ img[src='/assets/agrax-logo-ink.png']{filter:brightness(0)}
 /* Compact Price Explorer. These overrides stay within the explorer view. */
 :is(.explore-view,.product-view){--explore-pine:#123e2f;--explore-lime:#d3f67b;--explore-soft:#e8f0e6;--explore-edge:#dce5d8;--explore-muted:#52665a;display:block}
 main:has(>.explore-view){padding-top:20px}
-.explore-banner{position:relative;display:flex;justify-content:space-between;align-items:center;gap:18px;padding:14px 18px 14px 22px;margin:0 0 12px;border-radius:12px;background:var(--explore-pine);color:#fff}
+.explore-banner{position:relative;display:flex;justify-content:space-between;align-items:center;gap:18px;padding:14px 18px 14px 22px;margin:0 0 12px;border-radius:12px;background:#fff;color:var(--explore-pine);border:1px solid var(--explore-edge)}
 .explore-banner:before{content:"";position:absolute;inset:13px auto 13px 0;width:4px;border-radius:0 3px 3px 0;background:var(--explore-lime)}
-.explore-banner .eyebrow{color:var(--explore-lime);margin:0 0 3px;text-transform:uppercase}
-.explore-banner h1{color:#fff;font-size:clamp(29px,3.4vw,39px);line-height:1.04;letter-spacing:-.045em;margin:0}
-.explore-banner p{color:#d6e8dc;font-size:13px;margin:5px 0 0}
+.explore-banner .eyebrow{color:var(--explore-pine);margin:0 0 3px;text-transform:uppercase}
+.explore-banner h1{color:var(--explore-pine);font-size:clamp(29px,3.4vw,39px);line-height:1.04;letter-spacing:-.045em;margin:0}
+.explore-banner p{color:var(--explore-muted);font-size:13px;margin:5px 0 0}
 .explore-metadata{display:flex;gap:8px;align-self:center;align-items:flex-start;text-align:right}
-.explore-meta{display:block;padding:8px 11px;color:#fff;background:#21513e;border-radius:7px;white-space:nowrap;font-size:13px;font-weight:650}
-.explore-report-date small{display:block;margin-top:4px;color:#d6e8dc;font-size:11px;text-align:right}
+.explore-meta{display:block;padding:8px 11px;color:var(--explore-pine);background:var(--explore-soft);border-radius:7px;white-space:nowrap;font-size:13px;font-weight:650}
+.explore-report-date small{display:block;margin-top:4px;color:var(--explore-muted);font-size:11px;text-align:right}
 .explore-view .chips{gap:6px;margin:0 0 11px;padding-bottom:1px}
 .explore-view .chip{display:inline-flex;align-items:center;gap:7px;min-height:33px;padding:6px 12px;border-radius:8px;font-size:13px;border-color:var(--explore-edge)}
 .explore-view .chip.active{border-color:var(--explore-pine);background:var(--explore-pine);font-weight:650}
