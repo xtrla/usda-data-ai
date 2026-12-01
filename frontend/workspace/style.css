@@ -39,8 +39,8 @@ img[src='/assets/agrax-logo-ink.png']{filter:brightness(0)}
  .explore-view .chip{flex-shrink:0;padding:10px 13px;font-size:12px;border-radius:20px}
  .explore-count{order:3;font-size:12px;margin:0 0 12px}
  .explore-view>.table-box{order:4}.explore-view>.pagination{order:5}.explore-view>.notice{order:6}
- .explore-view .data-table th,.explore-view .data-table td{padding:13px 10px}
- .explore-view .data-table th{font-size:10px}.explore-view .data-table td{font-size:12px}
+ .price-grid .data-table th,.price-grid .data-table td{padding:13px 10px}
+ .price-grid .data-table th{font-size:10px}.price-grid .data-table td{font-size:12px}
 }
 @media(min-width:601px){#explore-form .explore-extra-panel select{max-width:240px}#explore-form .explore-market select{max-width:230px}}
 @media(max-width:600px){#explore-form input,#explore-form select{font-size:16px}}
@@ -124,7 +124,7 @@ img[src='/assets/agrax-logo-ink.png']{filter:brightness(0)}
 }
 
 /* Compact Price Explorer. These overrides stay within the explorer view. */
-.explore-view{--explore-pine:#123e2f;--explore-lime:#d3f67b;--explore-soft:#e8f0e6;--explore-edge:#dce5d8;--explore-muted:#52665a;display:block}
+:is(.explore-view,.product-view){--explore-pine:#123e2f;--explore-lime:#d3f67b;--explore-soft:#e8f0e6;--explore-edge:#dce5d8;--explore-muted:#52665a;display:block}
 main:has(>.explore-view){padding-top:20px}
 .explore-banner{position:relative;display:flex;justify-content:space-between;align-items:center;gap:18px;padding:14px 18px 14px 22px;margin:0 0 12px;border-radius:12px;background:var(--explore-pine);color:#fff}
 .explore-banner:before{content:"";position:absolute;inset:13px auto 13px 0;width:4px;border-radius:0 3px 3px 0;background:var(--explore-lime)}
@@ -154,13 +154,13 @@ main:has(>.explore-view){padding-top:20px}
 .explore-view #explore-copy-link{color:var(--explore-pine);min-height:36px;font-weight:650;white-space:nowrap}
 .explore-view #explore-export{min-height:36px;padding:7px 12px;border:1px solid #badb69;border-radius:8px;background:var(--explore-lime);color:var(--explore-pine);font-weight:750;white-space:nowrap}
 .explore-view #explore-export:hover{background:#c3eb64}
-.explore-view .table-box{border-color:var(--explore-edge);border-radius:11px}
-.explore-view .data-table th,.explore-view .data-table td{padding:9px 14px;border-color:var(--explore-edge)}
-.explore-view .data-table th{background:var(--explore-soft);color:var(--explore-pine);font-size:11px;font-weight:750;letter-spacing:.04em}
-.explore-view .data-table th button{font-weight:inherit;padding:3px 0}
-.explore-view .data-table td{font-size:13px;height:44px}
-.explore-view .data-table tbody tr:nth-child(even){background:#f8faf6}
-.explore-view .data-table tbody tr:hover,.explore-view .data-table tbody tr:focus-within{background:#eff4e9}
+.price-grid{border-color:var(--explore-edge);border-radius:11px}
+.price-grid .data-table th,.price-grid .data-table td{padding:9px 14px;border-color:var(--explore-edge)}
+.price-grid .data-table th{background:var(--explore-soft);color:var(--explore-pine);font-size:11px;font-weight:750;letter-spacing:.04em}
+.price-grid .data-table th button{font-weight:inherit;padding:3px 0}
+.price-grid .data-table td{font-size:13px;height:44px}
+.price-grid .data-table tbody tr:nth-child(even){background:#f8faf6}
+.price-grid .data-table tbody tr:hover,.price-grid .data-table tbody tr:focus-within{background:#eff4e9}
 .explore-view .explore-commodity{font-size:14px;font-weight:700;color:var(--explore-pine)}
 .explore-view .explore-mobile-specs{display:none}
 .explore-spec-badge{display:inline-block;min-width:24px;text-align:center;padding:2px 7px;border-radius:6px;background:var(--explore-soft);color:var(--explore-pine);font-weight:650}
@@ -186,9 +186,9 @@ main:has(>.explore-view){padding-top:20px}
  .explore-view #explore-form .explore-origin>span{position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
  .explore-view .explore-output-actions{gap:10px}
  .explore-view #explore-copy-link,.explore-view #explore-export{min-height:40px}
- .explore-view .data-table th,.explore-view .data-table td{padding:7px 9px;font-size:12px}
- .explore-view .data-table th{font-size:10px;letter-spacing:0}
- .explore-view .data-table td.numeric{white-space:nowrap}
+ .price-grid .data-table th,.price-grid .data-table td{padding:7px 9px;font-size:12px}
+ .price-grid .data-table th{font-size:10px;letter-spacing:0}
+ .price-grid .data-table td.numeric{white-space:nowrap}
  .explore-view .explore-spec-col,.explore-view .explore-view-link span{display:none}
  .explore-view .explore-mobile-specs{display:block;margin-top:1px}
 }
@@ -236,4 +236,32 @@ main:has(>.market-report-library){padding-top:24px}
  .market-report-city{min-height:39px;padding-block:7px}
  .market-report-row ul{grid-template-columns:repeat(2,minmax(0,1fr));padding:5px;gap:4px}
  .market-report-link{min-height:47px;padding:5px 7px;line-height:1.2;border-color:var(--library-line);font-size:13px}
+}
+
+/* Use the Explorer's price-grid skin for commodity quotes. */
+.product-results-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
+.product-results-bar .product-results-count{margin:0}
+.product-mobile-sort,.product-mobile-label,.product-price-cell .product-mobile-label{display:none}
+.product-table .data-table .product-variety a,.product-table .data-table .product-price-cell a{font-weight:700;color:var(--explore-pine)}
+.product-table .product-price-cell{text-align:right}
+.product-table .product-pack .quote-notes{font-size:11px}
+.product-table .product-size{font-variant-numeric:tabular-nums}
+.product-view .spec-filters select:focus-visible,.product-mobile-sort select:focus-visible{outline:2px solid var(--explore-pine);outline-offset:2px}
+.product-view #clear-spec:hover,.product-view #clear-spec:focus-visible{background:var(--explore-lime);color:var(--explore-pine)}
+@media(max-width:600px){
+ .product-results-bar{margin:10px 0 7px}
+ .product-mobile-sort{display:flex;align-items:center;gap:5px;color:var(--explore-muted);font-size:11px}
+ .product-mobile-sort select{min-height:36px;max-width:140px;border:1px solid var(--explore-edge);border-radius:7px;background:#fff;color:var(--explore-pine);font-size:12px}
+ .product-view .product-table tr{padding:9px 10px;gap:5px 10px;border-color:var(--explore-edge)}
+ .product-view .product-table .data-table td{height:auto;min-width:0;padding:0}
+ .product-view .product-table .product-variety{grid-area:1/1;overflow-wrap:anywhere}
+ .product-view .product-table .product-price-cell{grid-area:1/2;text-align:right}
+ .product-view .product-table .product-pack{grid-area:2/1;overflow-wrap:anywhere}
+ .product-view .product-table .product-size{grid-area:2/2;text-align:right;max-width:135px;overflow-wrap:anywhere}
+ .product-view .product-table .product-mobile-label{display:block;font-size:10px;font-weight:650;color:var(--explore-muted)}
+ .product-view .product-table .product-price-cell .product-mobile-label{font-weight:400}
+ .product-view .product-table .product-pack small{display:block;margin-top:1px}
+ .product-view .product-table .product-pack small:before{content:none}
+ .product-view .product-table .product-pack small:empty{display:none}
+ .product-view .product-table .explore-table-foot{padding:7px 10px}
 }
