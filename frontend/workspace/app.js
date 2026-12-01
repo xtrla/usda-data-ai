@@ -36,7 +36,59 @@ function groups(rs){const g=new Map();rs.forEach(r=>{if(!g.has(r.commodity))g.se
 function filteredBase(){return all.filter(r=>(!route.market||r.market===route.market)&&(!route.category||r.commodity_type===route.category)&&(!route.origin||r.origin===route.origin)&&(!route.q||[r.commodity,r.variety,r.origin,r.market].some(v=>String(v||'').toLowerCase().includes(route.q.toLowerCase()))));}
 let exploreSearchTimer;
 matchMedia('(min-width:601px)').addEventListener('change',e=>{const panel=$('.explore-extra');if(panel)panel.open=e.matches;const productPanel=$('.product-refine');if(productPanel)productPanel.open=e.matches;});
-function explore(){clearTimeout(exploreSearchTimer);const rs=filteredBase();let gs=groups(rs);gs.sort((a,b)=>direction*(sort==='markets'?unique(a[1].map(r=>r.market)).length-unique(b[1].map(r=>r.market)).length:sort==='date'?latest(a[1]).localeCompare(latest(b[1])):a[0].localeCompare(b[0])));page=Math.min(page,Math.max(0,Math.ceil(gs.length/30)-1));$('#content').innerHTML='<div class="explore-view">'+head('PRICE EXPLORER',route.market||'Explore prices','Start with a commodity. Then choose the variety, origin, package, and market.',btn('Daily report emails ↗',url('email'),'light'))+`<div class="chips">${[['','All produce'],...Object.entries(cats)].map(([k,v])=>`<a class="chip ${route.category===k||(!route.category&&!k)?'active':''}" href="${E(url('explore',{...route,view:undefined,category:k}))}">${v}</a>`).join('')}</div><form class="toolbar" id="explore-form"><label class="explore-search"><span>Search commodities</span><input name="q" type="search" placeholder="Search commodities" value="${E(route.q||'')}"></label><label class="explore-market"><span>Market</span><select name="market"><option value="">All markets</option>${cities.map(c=>`<option ${route.market===c?'selected':''}>${c}</option>`).join('')}</select></label><details class="explore-extra"><summary>Filters <span>(${route.origin?1:0})</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M6 10h8M8 15h4"/></svg></summary><div class="explore-extra-panel"><label>Origin<select name="origin"><option value="">All origins</option>${unique(all.filter(r=>!route.market||r.market===route.market).map(r=>r.origin)).sort().map(o=>`<option ${o===route.origin?'selected':''}>${E(o)}</option>`).join('')}</select></label><button type="button" id="clear-origin">Clear filter</button></div></details><button class="btn light explore-apply" type="submit">Apply</button></form><div class="explore-results-bar"><div class="explore-count" role="status">${gs.length} ${gs.length===1?'commodity':'commodities'}</div><div class="explore-output-actions"><button id="explore-copy-link">Copy link</button><button class="btn light" id="explore-export">Export prices ↗</button></div></div><div class="table-box"><table class="data-table"><thead><tr><th><button data-sort="name">Commodity ${sort==='name'?(direction===1?'↑':'↓'):'↕'}</button></th><th><button data-sort="markets">Markets ↕</button></th><th class="hide-mobile">Origins</th><th><button data-sort="date">Latest report ↕</button></th><th></th></tr></thead><tbody>${gs.slice(page*30,page*30+30).map(([n,list])=>`<tr><td><a href="${E(url('product',{c:n,market:route.market}))}">${E(n)}</a><small>${list.length} reported specifications</small></td><td>${unique(list.map(r=>r.market)).length}</td><td class="hide-mobile">${E(unique(list.map(r=>r.origin)).slice(0,3).join(', '))}${unique(list.map(r=>r.origin)).length>3?' + more':''}</td><td class="numeric">${E(date(latest(list)))}</td><td><a href="${E(url('product',{c:n,market:route.market}))}" aria-label="View ${E(n)}">↗</a></td></tr>`).join('')}</tbody></table>${!gs.length?empty('No matching products','Try another term or clear your filters.',btn('Reset filters',url('explore'),'light')):''}</div>${pager(gs.length)}<p class="notice">Prices are reported per package. Dates may differ by market and report category.${route.market?` <button id="refresh-market">Check for newer ${E(route.market)} reports</button>`:''}</p></div>`;$('#explore-copy-link').onclick=copyExplorerLink;$('#explore-export').onclick=()=>openExplorerExport(rs,gs.slice(page*30,page*30+30).flatMap(([,rows])=>rows));const form=$('#explore-form');$('.explore-extra').open=matchMedia('(min-width:601px)').matches;function applyFilters(keepSearch=false){clearTimeout(exploreSearchTimer);const p=Object.fromEntries(new FormData(form));const cursor=form.elements.q.selectionStart;history.replaceState(null,'',url('explore',{...p,category:route.category}));page=0;render();if(keepSearch){const input=$('#explore-form input[name=q]');input.focus({preventScroll:true});if(cursor!=null)input.setSelectionRange(cursor,cursor);}}form.onsubmit=e=>{e.preventDefault();applyFilters();};form.elements.q.oninput=()=>{exploreSearchTimer=setTimeout(()=>{if(form.isConnected)applyFilters(true);},180);};form.elements.market.onchange=()=>{form.elements.origin.value='';applyFilters();};form.elements.origin.onchange=()=>applyFilters();$('#clear-origin').onclick=()=>{form.elements.origin.value='';applyFilters();};document.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{direction=sort===b.dataset.sort?-direction:1;sort=b.dataset.sort;explore();});bindPager(explore);$('#refresh-market')?.addEventListener('click',()=>refresh(route.market));}
+function explore(){
+ clearTimeout(exploreSearchTimer);
+ const rs=filteredBase(),gs=groups(rs),singleMarket=Boolean(route.market);
+ if(singleMarket&&sort==='markets'){sort='name';direction=1;}
+ gs.sort((a,b)=>direction*(sort==='markets'?unique(a[1].map(r=>r.market)).length-unique(b[1].map(r=>r.market)).length:sort==='date'?latest(a[1]).localeCompare(latest(b[1])):a[0].localeCompare(b[0])));
+ page=Math.min(page,Math.max(0,Math.ceil(gs.length/30)-1));
+ const shown=gs.slice(page*30,page*30+30),last=latest(rs);
+ const categories=[['','All produce'],...Object.entries(cats)];
+ const activeCategory=route.category||'';
+ const sortHeader=(key,title)=>`<th scope="col"${sort===key?` aria-sort="${direction===1?'ascending':'descending'}"`:''}><button type="button" data-sort="${key}">${title} <span aria-hidden="true">${sort===key?(direction===1?'↑':'↓'):'↕'}</span></button></th>`;
+ $('#content').innerHTML=`<div class="explore-view">
+ <header class="explore-banner">
+  <div><span class="eyebrow">Price explorer</span><h1>${E(route.market||'Explore prices')}</h1><p>${singleMarket?'USDA terminal market':'USDA terminal markets'}</p></div>
+  <div class="explore-metadata"><span class="explore-meta" role="status">${gs.length} ${gs.length===1?'commodity':'commodities'}</span>${last?`<div class="explore-report-date"><time class="explore-meta" datetime="${E(last)}">${E(date(last))}</time><small>Latest report date</small></div>`:''}</div>
+ </header>
+ <nav class="chips" aria-label="Produce category">${categories.map(([k,v])=>`<a class="chip${activeCategory===k?' active':''}"${activeCategory===k?' aria-current="true"':''} href="${E(url('explore',{...route,view:undefined,category:k}))}">${v}</a>`).join('')}</nav>
+ <div class="explore-controls">
+  <form class="toolbar" id="explore-form">
+   <label class="explore-search"><span>Search commodities</span><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="4.5"/><path d="m12 12 4 4"/></svg><input name="q" type="search" placeholder="Search commodities" value="${E(route.q||'')}"></label>
+   <label class="explore-market"><span>Market</span><select name="market"><option value="">All markets</option>${cities.map(c=>`<option ${route.market===c?'selected':''}>${c}</option>`).join('')}</select></label>
+   <details class="explore-extra"><summary>Filters <span>(${route.origin?1:0})</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M6 10h8M8 15h4"/></svg></summary><div class="explore-extra-panel"><label class="explore-origin"><span>Origin</span><select name="origin"><option value="">All origins</option>${unique(all.filter(r=>!route.market||r.market===route.market).map(r=>r.origin)).sort().map(o=>`<option ${o===route.origin?'selected':''}>${E(o)}</option>`).join('')}</select></label><button type="button" id="clear-origin">Clear origin</button></div></details>
+   <button class="btn light explore-apply" type="submit">Apply</button>
+  </form>
+  <div class="explore-output-actions"><button type="button" id="explore-copy-link">Copy link</button><button type="button" class="btn" id="explore-export">Export prices</button></div>
+ </div>
+ <div class="table-box">
+  <table class="data-table" aria-label="Commodities in the selected reports">
+   <thead><tr>${sortHeader('name','Commodity')}<th scope="col" class="explore-spec-col">Reported specs</th>${singleMarket?'':sortHeader('markets','Markets')}<th scope="col" class="hide-mobile">Origins</th>${sortHeader('date','Latest report')}<th scope="col"><span class="explore-visually-hidden">Details</span></th></tr></thead>
+   <tbody>${shown.map(([n,list])=>{const origins=unique(list.map(r=>r.origin)),href=E(url('product',{c:n,market:route.market}));return `<tr><td><a class="explore-commodity" href="${href}">${E(n)}</a><small class="explore-mobile-specs">${list.length} reported specifications</small></td><td class="explore-spec-col"><span class="explore-spec-badge">${list.length}</span></td>${singleMarket?'':`<td>${unique(list.map(r=>r.market)).length}</td>`}<td class="hide-mobile">${E(origins.slice(0,3).join(', '))}${origins.length>3?' + more':''}</td><td class="numeric">${E(date(latest(list)))}</td><td><a class="explore-view-link" href="${href}" aria-label="View ${E(n)}"><span>View</span><svg aria-hidden="true" viewBox="0 0 16 16"><path d="m6 4 4 4-4 4"/></svg></a></td></tr>`;}).join('')}</tbody>
+  </table>
+  ${gs.length?`<p class="explore-table-foot">Showing ${page*30+1}–${page*30+shown.length} of ${gs.length} commodities</p>`:empty('No matching products','Try another term or clear your filters.',btn('Reset filters',url('explore'),'light'))}
+ </div>
+ ${pager(gs.length)}
+ <p class="notice">Prices are reported per package. Dates may differ by market and report category.${route.market?` <button id="refresh-market">Check for newer ${E(route.market)} reports</button>`:''}</p></div>`;
+ $('#explore-copy-link').onclick=copyExplorerLink;
+ $('#explore-export').onclick=()=>openExplorerExport(rs,shown.flatMap(([,rows])=>rows));
+ const form=$('#explore-form');
+ $('.explore-extra').open=matchMedia('(min-width:601px)').matches;
+ function applyFilters(keepSearch=false){
+  clearTimeout(exploreSearchTimer);
+  const p=Object.fromEntries(new FormData(form)),cursor=form.elements.q.selectionStart;
+  history.replaceState(null,'',url('explore',{...p,category:route.category}));page=0;render();
+  if(keepSearch){const input=$('#explore-form input[name=q]');input.focus({preventScroll:true});if(cursor!=null)input.setSelectionRange(cursor,cursor);}
+ }
+ form.onsubmit=e=>{e.preventDefault();applyFilters();};
+ form.elements.q.oninput=()=>{exploreSearchTimer=setTimeout(()=>{if(form.isConnected)applyFilters(true);},180);};
+ form.elements.market.onchange=()=>{form.elements.origin.value='';applyFilters();};
+ form.elements.origin.onchange=()=>applyFilters();
+ $('#clear-origin').onclick=()=>{form.elements.origin.value='';applyFilters();};
+ document.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{direction=sort===b.dataset.sort?-direction:1;sort=b.dataset.sort;explore();document.querySelector(`[data-sort="${sort}"]`)?.focus({preventScroll:true});});
+ bindPager(explore);
+ $('#refresh-market')?.addEventListener('click',()=>refresh(route.market));
+}
 function exportCSV(rows){
  const fields=['commodity','market','report_date','commodity_type','variety','origin','package','size','grade','organic','properties','quality','quality_note','condition','appearance','notes','price_notes','price_qualifier','price_low','price_high','price_mostly_low','price_mostly_high','source_report','row_hash'];
  const cell=v=>{let text=v==null?'':String(v);if(/^[\s]*[=+@-]/.test(text)&&typeof v!=='number')text="'"+text;return '"'+text.replaceAll('"','""')+'"';};
