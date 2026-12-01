@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from datetime import date, datetime, timedelta, timezone
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 SITE = os.getenv('AGRAX_SITE_URL', 'https://www.agra-x.com').rstrip('/')
@@ -87,6 +88,8 @@ def run():
         rows = json.loads(request(API + '/reports/coverage?lookback_days=14'))
         failures.extend(validate_coverage(rows, datetime.now(ZoneInfo('America/New_York')).date(), MARKETS))
         print(f'Terminal coverage: {len(rows)} markets')
+    except HTTPError as error:
+        failures.append(f'Terminal coverage: HTTP {error.code}')
     except Exception as error:
         failures.append(f'Terminal coverage: {type(error).__name__}')
     if os.getenv('SUPABASE_URL') and os.getenv('SUPABASE_SERVICE_KEY'):
