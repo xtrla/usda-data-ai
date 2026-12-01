@@ -192,3 +192,48 @@ main:has(>.explore-view){padding-top:20px}
  .explore-view .explore-spec-col,.explore-view .explore-view-link span{display:none}
  .explore-view .explore-mobile-specs{display:block;margin-top:1px}
 }
+
+/* Report Library shares the Explorer palette, without the dark banner. */
+.market-report-library{--library-pine:#123e2f;--library-lime:#d3f67b;--library-soft:#e8f0e6;--library-line:#dce5d8;--library-muted:#52665a}
+main:has(>.market-report-library){padding-top:24px}
+.market-report-library .page-head{align-items:center;gap:12px;margin-bottom:16px}
+.market-report-library .page-head .eyebrow{margin-bottom:4px;color:var(--library-pine)}
+.market-report-library .page-head h1{margin:0;color:var(--library-pine);font-size:clamp(32px,3.5vw,43px);line-height:1.08}
+.market-report-library .page-head p{margin:6px 0 0;color:var(--library-muted)}
+.market-report-library .page-head>.btn{min-height:37px;padding:8px 12px;background:#fff;border:1px solid var(--library-line);color:var(--library-pine);white-space:nowrap}
+.market-report-library .page-head>.btn:hover{background:var(--library-soft)}
+.market-report-filters{align-items:end;gap:8px;margin:0 0 11px;padding:8px 10px;background:#fff;border:1px solid var(--library-line);border-radius:10px}
+.market-report-filters label{gap:4px;color:var(--library-muted);font-size:11px;font-weight:650}
+.market-report-filters input,.market-report-filters select{min-height:36px;padding-block:6px;border-color:var(--library-line);border-radius:7px;font-size:13px}
+.market-report-filters .market-report-search{width:min(100%,265px)}
+.market-report-filters .count{color:var(--library-muted);align-self:end;margin:0 0 8px auto;font-size:12px;white-space:nowrap}
+#market-report-reset{min-height:36px;padding:6px 7px;color:var(--library-pine);font-size:12px;white-space:nowrap}
+#market-report-reset:hover{text-decoration:underline}
+.market-report-list{gap:6px}
+.market-report-row{overflow:hidden;grid-template-columns:minmax(125px,1.05fr) minmax(0,4fr);gap:8px;padding:0;background:#fff;border-color:var(--library-line);border-radius:9px}
+.market-report-row[hidden]{display:none}
+.market-report-row h2{height:100%;margin:0;display:flex;color:var(--library-pine);background:var(--library-soft);font-size:16px;letter-spacing:-.02em}
+.market-report-city{display:flex;align-items:center;width:100%;min-height:50px;padding:6px 12px 6px 15px;line-height:1.2;border-left:4px solid transparent;overflow-wrap:anywhere}
+.market-report-city:hover{background:#dceadd;text-decoration:underline;text-underline-offset:3px}
+.market-report-city:focus-visible{outline-offset:-3px}
+.market-report-row.is-selected{border-color:#a5c463}
+.market-report-row.is-selected .market-report-city{border-left-color:#81a33e;background:var(--library-lime)}
+.market-report-row ul{align-self:stretch;padding:3px 7px 3px 0;gap:2px}
+.market-report-link{min-height:45px;height:100%;gap:3px;padding:5px 8px;font-size:13px;color:var(--library-pine)}
+.market-report-link:hover,.market-report-link:focus-visible{background:var(--library-soft)}
+.market-report-link time{color:var(--library-muted);font-size:12px}
+@media(max-width:700px){
+ main:has(>.market-report-library){padding-top:16px}
+ .market-report-library .page-head{align-items:flex-start;gap:7px;margin-bottom:12px}
+ .market-report-library .page-head h1{font-size:31px}
+ .market-report-library .page-head>.btn{min-height:38px}
+ .market-report-filters{column-gap:8px;row-gap:5px}
+ .market-report-filters label{min-width:0;flex:1 1 44%}
+ .market-report-filters select{min-height:44px;font-size:16px}
+ .market-report-filters .count{width:auto;flex:1 1 auto;margin:4px 0;text-align:right;order:4}
+ #market-report-reset{order:3}
+ .market-report-row{display:block;padding:0}
+ .market-report-city{min-height:39px;padding-block:7px}
+ .market-report-row ul{grid-template-columns:repeat(2,minmax(0,1fr));padding:5px;gap:4px}
+ .market-report-link{min-height:47px;padding:5px 7px;line-height:1.2;border-color:var(--library-line);font-size:13px}
+}
