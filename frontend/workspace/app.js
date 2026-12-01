@@ -142,26 +142,33 @@ function reports(){
   return `<li><a class="market-report-link" href="${E(href)}" aria-label="${E(category+' report for '+r.market+', '+date(r.report_date))}"><strong>${E(category)}</strong><time datetime="${E(r.report_date)}">${E(date(r.report_date))}</time></a></li>`;
  };
  $('#content').innerHTML=`<section class="market-report-library" aria-labelledby="market-reports-title">
- <div class="page-head"><div><span class="eyebrow">USDA MARKET REPORTS</span><h1 id="market-reports-title">Report library</h1><p>Find dated USDA reports by terminal market. Open a report to print it or save it as a PDF.</p></div>${btn('Get report emails',url('email'),'dark')}</div>
+ <div class="page-head"><div><span class="eyebrow">USDA MARKET REPORTS</span><h1 id="market-reports-title">Report library</h1><p>Find the latest reports by market. Open any report to print or save as PDF.</p></div>${btn('Get report emails',url('email'),'dark')}</div>
  <form class="toolbar market-report-filters" id="report-filters">
  <label class="market-report-search">Find a market<input name="marketSearch" type="search" placeholder="Search markets" value="${E(route.market||'')}"></label>
  <label class="market-report-select">Terminal market<select name="market"><option value="">All markets</option>${options}</select></label>
  <label>Report category<select name="category"><option value="">All categories</option>${Object.entries(cats).map(([k,v])=>`<option value="${E(k)}" ${route.category===k?'selected':''}>${E(v)}</option>`).join('')}</select></label>
+ <button type="button" id="market-report-reset" hidden>Clear market</button>
  <span class="count" id="market-report-count" role="status"></span>
  </form>
- <div class="market-report-list">${[...markets].map(([market,reports],i)=>`<section class="market-report-row" data-market="${E(market)}" data-count="${reports.length}" aria-labelledby="report-market-${i}"><h2 id="report-market-${i}">${E(market)}</h2><ul>${reports.sort((a,b)=>{const rank=k=>order.includes(k)?order.indexOf(k):order.length;return rank(a.commodity_type)-rank(b.commodity_type);}).map(reportLink).join('')}</ul></section>`).join('')}</div>
+ <div class="market-report-list">${[...markets].map(([market,reports],i)=>`<section class="market-report-row" data-market="${E(market)}" data-count="${reports.length}" aria-labelledby="report-market-${i}"><h2 id="report-market-${i}"><a class="market-report-city" href="${E(url('reports',{market,category:route.category}))}">${E(market)}</a></h2><ul>${reports.sort((a,b)=>{const rank=k=>order.includes(k)?order.indexOf(k):order.length;return rank(a.commodity_type)-rank(b.commodity_type);}).map(reportLink).join('')}</ul></section>`).join('')}</div>
  <div id="market-report-empty" hidden>${empty('No reports match','Choose another market or category.')}</div>
  <p class="notice">Publication dates differ by category. These are the latest reports in the available dataset.</p></section>`;
  const form=$('#report-filters'), search=form.elements.marketSearch, market=form.elements.market, category=form.elements.category;
- const rows=[...document.querySelectorAll('.market-report-row')];
+ const rows=[...document.querySelectorAll('.market-report-row')], reset=$('#market-report-reset');
  const narrow=window.matchMedia('(max-width: 700px)');
 
  function filterRows(){
-  const q=search.value.trim().toLowerCase(), selected=market.value;
+  const q=search.value.trim().toLowerCase();
+  const selected=narrow.matches?market.value:cities.find(c=>c.toLowerCase()===q);
+  reset.hidden=!(narrow.matches?selected:q);
   let marketsShown=0,reportsShown=0;
   for(const row of rows){
    const name=row.dataset.market;
-   row.hidden=narrow.matches?(!!selected&&selected!==name):!name.toLowerCase().includes(q);
+   row.hidden=selected?selected!==name:(!narrow.matches&&!name.toLowerCase().includes(q));
+   const active=selected===name;
+   row.classList.toggle('is-selected',active);
+   const cityLink=row.querySelector('.market-report-city');
+   if(active)cityLink.setAttribute('aria-current','true');else cityLink.removeAttribute('aria-current');
    if(!row.hidden){marketsShown++;reportsShown+=Number(row.dataset.count);}
   }
   $('#market-report-count').textContent=`${marketsShown} ${marketsShown===1?'market':'markets'} · ${reportsShown} ${reportsShown===1?'report':'reports'}`;
@@ -169,6 +176,11 @@ function reports(){
  }
  form.onsubmit=e=>{e.preventDefault();filterRows();};
  search.oninput=filterRows;
+ reset.onclick=()=>{
+  go('reports',{category:category.value});
+  const next=$('#report-filters').elements;
+  (narrow.matches?next.market:next.marketSearch).focus({preventScroll:true});
+ };
  market.onchange=()=>go('reports',{market:market.value,category:category.value});
  category.onchange=()=>{
   const chosen=narrow.matches?market.value:cities.find(c=>c.toLowerCase()===search.value.trim().toLowerCase());
@@ -177,7 +189,8 @@ function reports(){
   if(!narrow.matches&&!chosen&&query){const next=$('#report-filters').elements.marketSearch;next.value=query;next.dispatchEvent(new Event('input'));}
  };
  const onBreakpoint=()=>{
-  if(narrow.matches&&!route.market)market.value=rows.find(r=>r.dataset.market.toLowerCase()===search.value.trim().toLowerCase())?.dataset.market||'';
+  if(narrow.matches)market.value=cities.find(c=>c.toLowerCase()===search.value.trim().toLowerCase())||'';
+  else if(market.value)search.value=market.value;
   filterRows();
  };
  narrow.addEventListener('change',onBreakpoint);
