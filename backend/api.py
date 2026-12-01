@@ -230,8 +230,8 @@ def fetch_all(query_builder, page_size: int = 10000, order_by: str = "row_hash")
 
 
 @app.get("/reports/terminal")
-def get_terminal_report(date: str = None):
-    """All terminal market rows for a given date (defaults to latest)."""
+def get_terminal_report(date: str = None, market: str = "", category: str = ""):
+    """Complete terminal quotes for one date, optionally scoped to a publication."""
     try:
         q = supabase.table(TABLE).select("*").eq("market_type", "terminal")
         if date:
@@ -241,8 +241,11 @@ def get_terminal_report(date: str = None):
             if dates_result.data:
                 latest = dates_result.data[0]["report_date"]
                 q = q.eq("report_date", latest)
-        result_rows = fetch_all(q)
-        return result_rows
+        if market:
+            q = q.eq("market", market)
+        if category:
+            q = q.eq("commodity_type", category)
+        return fetch_all(q)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -383,6 +386,15 @@ def get_coverage(lookback_days: int = 90):
     """
     try:
         cutoff = (date.today() - timedelta(days=max(1, min(lookback_days, 120)))).isoformat()
+        # Roll out the RPC before or after the API. Only fall back when the
+        # function is absent from the schema; a real upstream failure must
+        # not start a second expensive query or get reported as healthy.
+        try:
+            return supabase.rpc("terminal_report_coverage", {"since_date": cutoff}).execute().data
+        except Exception as error:
+            if getattr(error, "code", None) != "PGRST202":
+                raise
+            log.warning("Coverage RPC is not installed; using legacy coverage scan")
         rows = fetch_all(
             supabase.table(TABLE)
             .select("market,report_date")

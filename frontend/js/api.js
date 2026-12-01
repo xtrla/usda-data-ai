@@ -57,9 +57,14 @@ const api = {
   coverage: (lookbackDays = 90) =>
     _fetch(`/reports/coverage?lookback_days=${lookbackDays}`),
 
-  // GET /reports/terminal?date=
-  reportTerminal: (date) =>
-    _fetch(`/reports/terminal${date ? `?date=${encodeURIComponent(date)}` : ''}`),
+  // GET /reports/terminal?date=&market=&category=
+  reportTerminal: (date, { market, category } = {}) => {
+    const query = new URLSearchParams();
+    if (date) query.set('date', date);
+    if (market) query.set('market', market);
+    if (category) query.set('category', category);
+    return _fetch('/reports/terminal' + (query.size ? '?' + query.toString() : ''));
+  },
 
   // GET /reports/shipping-points?date=
   reportShippingPoints: (date) =>
