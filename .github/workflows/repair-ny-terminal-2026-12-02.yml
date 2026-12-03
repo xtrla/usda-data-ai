@@ -39,15 +39,22 @@ jobs:
           prices = ['price_low', 'price_high', 'price_mostly_low', 'price_mostly_high']
           def stored(slug):
               answer = {}
-              for start in range(0, 10000, 500):
-                  batch = (ingest.supabase.table(ingest.TABLE)
-                           .select('row_hash,' + ','.join(prices))
-                           .eq('slug_id', str(slug)).eq('report_date', iso_day)
-                           .eq('market', 'New York').eq('market_type', 'terminal')
-                           .order('row_hash').range(start, start + 499).execute().data)
-                  answer.update({row['row_hash']: row for row in batch})
-                  if len(batch) < 500:
+              cursor = None
+              for _ in range(60):
+                  q = (ingest.supabase.table(ingest.TABLE)
+                       .select('row_hash,' + ','.join(prices))
+                       .eq('slug_id', str(slug)).eq('report_date', iso_day)
+                       .eq('market', 'New York').eq('market_type', 'terminal'))
+                  if cursor:
+                      q = q.gt('row_hash', cursor)
+                  batch = q.order('row_hash').limit(200).execute().data
+                  if not batch:
                       return answer
+                  next_cursor = batch[-1]['row_hash']
+                  if next_cursor == cursor:
+                      raise RuntimeError('Verification pagination did not advance')
+                  answer.update({row['row_hash']: row for row in batch})
+                  cursor = next_cursor
               raise RuntimeError('Verification pagination limit reached')
           def price_values(row):
               return tuple(None if row[k] is None else Decimal(str(row[k])) for k in prices)
@@ -72,11 +79,25 @@ jobs:
               prior = stored(slug)
               if prior.keys() - rows.keys():
                   raise RuntimeError('Unrecognized pre-existing records; no writes performed')
+          failed = []
           for slug, rows in prepared.items():
-              if ingest.upsert_rows(list(rows.values())) != len(rows):
-                  raise RuntimeError(f'{expected[slug]}: incomplete write; no records pruned')
-              after = stored(slug)
-              if rows.keys() != after.keys() or any(price_values(v) != price_values(after[h]) for h,v in rows.items()):
-                  raise RuntimeError(f'{expected[slug]}: stored rows or prices differ from source')
-              print(f'Verified {expected[slug]} {iso_day}: {len(rows)} unique rows and prices match USDA')
+              code = expected[slug]
+              try:
+                  prior = stored(slug)
+                  todo = [v for h,v in rows.items() if h not in prior or price_values(v) != price_values(prior[h])]
+                  for start in range(0, len(todo), 60):
+                      batch = todo[start:start + 60]
+                      if ingest.upsert_rows(batch) != len(batch):
+                          raise RuntimeError(f'{code}: incomplete write; no records pruned')
+                  after = stored(slug)
+                  missing, unexpected = rows.keys() - after.keys(), after.keys() - rows.keys()
+                  different = sum(price_values(rows[h]) != price_values(after[h]) for h in rows.keys() & after.keys())
+                  print(f'{code} {iso_day}: {len(rows)} expected, {len(after)} stored; {len(missing)} missing, {len(unexpected)} unexpected, {different} price mismatches')
+                  if missing or unexpected or different:
+                      raise RuntimeError(f'{code}: stored rows or prices differ')
+              except Exception as err:
+                  print(err)
+                  failed.append(code)
+          if failed:
+              raise SystemExit('Verification failed: ' + ', '.join(failed))
           PY
