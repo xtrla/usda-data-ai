@@ -10,7 +10,7 @@ const url=(view,params={})=>'/?'+new URLSearchParams({view,...Object.fromEntries
 const money=v=>M.number(v)===null?'—':'$'+Number(v).toFixed(2);
 const range=r=>r.price_low==null&&r.price_high==null?'Not quoted':r.price_low==null?money(r.price_high)+' (high)':r.price_high==null?money(r.price_low)+' (low)':r.price_low===r.price_high?money(r.price_low):money(r.price_low)+'–'+money(r.price_high);
 const date=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')?new Date(v+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):'Not supplied';
-const latest=rs=>rs.map(r=>r.report_date).sort().at(-1),unique=rs=>[...new Set(rs.filter(Boolean))];
+const latest=rs=>rs.reduce((d,r)=>r.report_date>(d||'')?r.report_date:d,undefined),unique=rs=>[...new Set(rs.filter(Boolean))];
 const label=r=>Q.unique([r.variety,r.properties,r.organic?'Organic':'',r.origin,r.package,r.size]);
 const empty=(title,text,link='')=>`<div class="empty"><h2>${title}</h2><p>${text}</p>${link}</div>`;
 const btn=(text,href,cls='')=>`<a class="btn ${cls}" href="${E(href)}">${text}</a>`;
@@ -191,11 +191,12 @@ function reports(){
  <span class="count" id="market-report-count" role="status"></span>
  </form>
  <div class="market-report-list">${[...markets].map(([market,reports],i)=>`<section class="market-report-row" data-market="${E(market)}" data-count="${reports.length}" aria-labelledby="report-market-${i}"><h2 id="report-market-${i}"><a class="market-report-city" href="${E(url('reports',{market,category:route.category}))}">${E(market)}</a></h2><ul>${reports.sort((a,b)=>{const rank=k=>order.includes(k)?order.indexOf(k):order.length;return rank(a.commodity_type)-rank(b.commodity_type);}).map(reportLink).join('')}</ul></section>`).join('')}</div>
- <div id="market-report-empty" hidden>${empty('No reports match','Choose another market or category.')}</div>
+ <div id="market-report-empty" hidden>${all.length?empty('No reports match','Choose another market or category.'):empty('Reports could not load','Try reloading the library. The reports may still be available.', '<button type="button" class="btn light" id="reload-report-library">Reload reports</button>')}</div>
  <p class="notice">Publication dates differ by category. These are the latest reports in the available dataset.</p></section>`;
  const form=$('#report-filters'), search=form.elements.marketSearch, market=form.elements.market, category=form.elements.category;
  const rows=[...document.querySelectorAll('.market-report-row')], reset=$('#market-report-reset');
  const narrow=window.matchMedia('(max-width: 700px)');
+ $('#reload-report-library')?.addEventListener('click',()=>location.reload());
 
  function filterRows(){
   const q=search.value.trim().toLowerCase();
