@@ -1,0 +1,82 @@
+name: Restore NY terminal reports for 2026-12-02
+on:
+  push:
+    branches: ['repair/ny-terminal-2026-12-02']
+    paths: ['.github/workflows/repair-ny-terminal-2026-12-02.yml']
+permissions:
+  contents: read
+concurrency:
+  group: repair-ny-terminal-2026-12-02
+  cancel-in-progress: false
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install the existing importer dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Verify and restore only the two exact reports
+        working-directory: backend
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          MARS_API_KEY: ${{ secrets.USDA_API_KEY }}
+        run: |
+          python - <<'PY'
+          import os
+          from decimal import Decimal
+          import ingest
+          expected = {2314: 'NX_FV010', 2315: 'NX_FV020'}
+          source_day = '12/02/2026'
+          iso_day = '2026-12-02'
+          if not os.environ.get('MARS_API_KEY'):
+              raise SystemExit('MARS key not configured; no changes made')
+          prepared = {}
+          prices = ['price_low', 'price_high', 'price_mostly_low', 'price_mostly_high']
+          def stored(slug):
+              answer = {}
+              for start in range(0, 10000, 500):
+                  batch = (ingest.supabase.table(ingest.TABLE)
+                           .select('row_hash,' + ','.join(prices))
+                           .eq('slug_id', str(slug)).eq('report_date', iso_day)
+                           .eq('market', 'New York').eq('market_type', 'terminal')
+                           .order('row_hash').range(start, start + 499).execute().data)
+                  answer.update({row['row_hash']: row for row in batch})
+                  if len(batch) < 500:
+                      return answer
+              raise RuntimeError('Verification pagination limit reached')
+          def price_values(row):
+              return tuple(None if row[k] is None else Decimal(str(row[k])) for k in prices)
+          for slug, code in expected.items():
+              meta = next(m for m in ingest.REPORT_SLUGS if m['slug_id'] == slug)
+              if (meta['code'], meta['market'], meta['market_type']) != (code, 'New York', 'terminal'):
+                  raise RuntimeError('Unexpected report mapping')
+              raw = ingest.fetch_report(slug, source_day)
+              if not raw or any((row.get('report_date') or row.get('report_begin_date')) != source_day for row in raw):
+                  raise RuntimeError(f'{code}: no exact-date data or mismatched source date; no fallback')
+              prepared[slug] = {}
+              for row in raw:
+                  built = ingest.build_row(row, meta)
+                  if not built or (built['report_date'], built['source_report']) != (iso_day, code):
+                      raise RuntimeError(f'{code}: incomplete transformation')
+                  h = built['row_hash']
+                  if h in prepared[slug] and prepared[slug][h] != built:
+                      raise RuntimeError(f'{code}: conflicting source quote identities')
+                  prepared[slug][h] = built
+              print(f'{code}: {len(raw)} exact-date source rows, {len(prepared[slug])} unique')
+          for slug, rows in prepared.items():
+              prior = stored(slug)
+              if prior.keys() - rows.keys():
+                  raise RuntimeError('Unrecognized pre-existing records; no writes performed')
+          for slug, rows in prepared.items():
+              if ingest.upsert_rows(list(rows.values())) != len(rows):
+                  raise RuntimeError(f'{expected[slug]}: incomplete write; no records pruned')
+              after = stored(slug)
+              if rows.keys() != after.keys() or any(price_values(v) != price_values(after[h]) for h,v in rows.items()):
+                  raise RuntimeError(f'{expected[slug]}: stored rows or prices differ from source')
+              print(f'Verified {expected[slug]} {iso_day}: {len(rows)} unique rows and prices match USDA')
+          PY
