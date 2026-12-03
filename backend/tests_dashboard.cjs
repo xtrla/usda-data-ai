@@ -3,6 +3,13 @@ require('../frontend/dashboard/data.js');
 const M=globalThis.agraxDashboardData;
 const q={market_type:'terminal',market:'New York',commodity:'Avocados',commodity_type:'fruits',source_report:'NY',variety:'Hass',origin:'Mexico',package:'cartons 2 layer',size:'48s',grade:'A',report_date:'2026-10-07',price_low:20,price_high:24};
 const same={...q,market:'Chicago',source_report:'CH'};
+const vm=require('node:vm');
+const fs=require('node:fs');
+const compat=vm.createContext({fixture:[{...q,report_date:'2026-10-02'},q,{...q,report_date:'2026-10-01'}]});
+vm.runInContext('delete Array.prototype.at',compat);
+vm.runInContext(fs.readFileSync(require.resolve('../frontend/dashboard/data.js'),'utf8'),compat);
+assert.equal(vm.runInContext('agraxDashboardData.latest(fixture).map(r=>r.report_date).join()',compat),'2026-10-07');
+
 assert.equal(M.matches([same],q).length,1);
 for(const change of [{size:'60s'},{grade:'B'},{origin:'Peru'},{organic:true},{condition:'fair'},{report_date:'2026-10-06'},{price_qualifier:'occasional'}])assert.equal(M.matches([{...same,...change}],q).length,0);
 assert.equal(M.midpoint({...q,price_low:null}),null);assert.equal(M.midpoint({...q,price_high:10}),null);
